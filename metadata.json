@@ -1,0 +1,6 @@
+{
+  "name": "StockMaster Pro",
+  "description": "Mobile-first inventory and accounting system with Stock In, Stock Out, Warehouse management, and automatic financial balancing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

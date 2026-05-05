@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["cashier", "admin"] }
+      },
+      "required": ["uid", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "A product in the inventory.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "image": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["name", "category", "price", "costPrice", "stock", "createdAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A completed transaction recording.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "debt": { "type": "number" },
+        "cashierId": { "type": "string" },
+        "cashierName": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "card", "debt"] }
+      },
+      "required": ["items", "total", "paidAmount", "debt", "cashierId", "cashierName", "createdAt", "paymentMethod"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Stock incoming record.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "total": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["productId", "productName", "quantity", "costPrice", "total", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and roles."
+    },
+    "products/{productId}": {
+      "schema": "Product",
+      "description": "Inventory products."
+    },
+    "sales/{saleId}": {
+      "schema": "Sale",
+      "description": "Historical sales records."
+    },
+    "purchases/{purchaseId}": {
+      "schema": "Purchase",
+      "description": "Historical stock-in records."
+    }
+  }
+}

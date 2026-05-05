@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == "mhmod938shame@gmail.com"
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- User Validation ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'email', 'displayName']) &&
+             data.keys().size() == 4 &&
+             data.uid == request.auth.uid &&
+             data.role in ['cashier', 'admin'] &&
+             data.email is string && data.email.size() < 256 &&
+             data.displayName is string && data.displayName.size() < 256;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidUser(incoming()) && isValidId(userId);
+      allow update: if isSignedIn() && (
+        isAdmin() || 
+        (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email']) && incoming().displayName is string)
+      );
+    }
+
+    // --- Product Validation ---
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'category', 'price', 'costPrice', 'stock', 'createdAt']) &&
+             data.keys().size() >= 6 &&
+             data.name is string && data.name.size() < 200 &&
+             data.category is string && data.category.size() < 100 &&
+             data.price is number && data.price >= 0 &&
+             data.costPrice is number && data.costPrice >= 0 &&
+             data.stock is number &&
+             data.createdAt is number;
+    }
+
+    match /products/{productId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() && isValidProduct(incoming()) && isValidId(productId);
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (incoming().diff(existing()).affectedKeys().hasOnly(['stock']) && incoming().stock is number)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // --- Sale Validation ---
+    function isValidSale(data) {
+      return data.keys().hasAll(['items', 'total', 'paidAmount', 'debt', 'cashierId', 'cashierName', 'createdAt', 'paymentMethod']) &&
+             data.keys().size() == 8 &&
+             data.items is list && data.items.size() > 0 &&
+             data.total is number && data.total >= 0 &&
+             data.paidAmount is number && data.paidAmount >= 0 &&
+             data.debt is number && data.debt >= 0 &&
+             data.cashierId == request.auth.uid &&
+             data.cashierName is string && data.cashierName.size() < 256 &&
+             data.createdAt is number &&
+             data.paymentMethod in ['cash', 'card', 'debt'];
+    }
+
+    match /sales/{saleId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (isAdmin() || resource.data.cashierId == request.auth.uid);
+      allow create: if isSignedIn() && isValidSale(incoming()) && isValidId(saleId);
+      allow update, delete: if isAdmin();
+    }
+
+    // --- Purchase Validation ---
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['productId', 'productName', 'quantity', 'costPrice', 'total', 'createdAt']) &&
+             data.keys().size() == 6 &&
+             data.productId is string &&
+             data.productName is string &&
+             data.quantity is number && data.quantity > 0 &&
+             data.costPrice is number && data.costPrice >= 0 &&
+             data.total is number &&
+             data.createdAt is number;
+    }
+
+    match /purchases/{purchaseId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() && isValidPurchase(incoming()) && isValidId(purchaseId);
+      allow delete, update: if isAdmin();
+    }
+  }
+}
